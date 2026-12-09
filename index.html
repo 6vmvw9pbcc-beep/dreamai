@@ -145,19 +145,74 @@ color:#8d96ae;
 </footer>
 
 <script>
-function askAI(){
-const q=document.getElementById('question').value.trim();
-const a=document.getElementById('answer');
+async function askAI(){
 
-if(!q){
-alert('اكتب سؤالك أولاً');
-return;
+  const q = document.getElementById('question').value.trim();
+
+  const a = document.getElementById('answer');
+
+  if(!q){
+
+    alert('اكتب سؤالك أولاً');
+
+    return;
+
+  }
+
+  a.style.display = 'block';
+
+  a.textContent = 'DreamAI يفكر... 🤖';
+
+  try {
+
+    const response = await fetch(
+
+      'https://wild-wave-4be6.alaataleb07878.workers.dev/',
+
+      {
+
+        method: 'POST',
+
+        headers: {'Content-Type': 'application/json'},
+
+        body: JSON.stringify({
+
+          messages: [
+
+            {
+
+              role: 'system',
+
+              content: 'أنت DreamAI، مساعد ذكي وودود. أجب باللغة العربية أو لغة المستخدم.'
+
+            },
+
+            {
+
+              role: 'user',
+
+              content: q
+
+            }
+
+          ]
+
+        })
+
+      }
+
+    );
+
+    const data = await response.json();
+
+    if(!response.ok) throw new Error('تعذر الاتصال بالذكاء الاصطناعي');
+
+    a.textContent = data.choices?.[0]?.message?.content || 'لم يصل رد.';
+
+  } catch(error) {
+
+    a.textContent = 'حدث خطأ: ' + error.message;
+
+  }
+
 }
-
-a.style.display='block';
-a.innerHTML='مرحباً بك في DreamAI! ✨<br>وصل سؤالك بنجاح. سيتم ربط المساعد بالذكاء الاصطناعي الحقيقي في المرحلة القادمة.';
-}
-</script>
-
-</body>
-</html>
