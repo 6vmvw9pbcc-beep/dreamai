@@ -1,4 +1,5 @@
-# dreamaiexport default {
+# dreamai
+export default {
 
   async fetch(request, env) {
 
