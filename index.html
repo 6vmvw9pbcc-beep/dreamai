@@ -3,33 +3,50 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>DreamAI - أحلامك تصبح حقيقة</title>
+
 <style>
 *{box-sizing:border-box}
+
 body{
 margin:0;
 font-family:Arial,sans-serif;
 background:#0b1020;
 color:white;
 }
+
 header{
 text-align:center;
 padding:30px 15px;
 background:#151d35;
 }
-header h1{color:#8b7cff;font-size:35px}
+
+header h1{
+color:#8b7cff;
+font-size:35px;
+}
+
 header p{color:#bbb}
-.container{max-width:750px;margin:30px auto;padding:15px}
+
+.container{
+max-width:750px;
+margin:30px auto;
+padding:15px;
+}
+
 .chat{
 background:#151d35;
 border:1px solid #34466c;
 border-radius:18px;
 padding:15px;
 }
+
 #messages{
 height:400px;
 overflow-y:auto;
 }
+
 .message{
 padding:13px;
 border-radius:13px;
@@ -38,107 +55,337 @@ line-height:1.8;
 white-space:pre-wrap;
 overflow-wrap:anywhere;
 }
+
 .user{background:#354c91}
 .bot{background:#263552}
-.input-area{display:flex;gap:8px;margin-top:15px}
+
+.input-area{
+display:flex;
+gap:8px;
+margin-top:15px;
+}
+
 input{
-flex:1;min-width:0;
+flex:1;
+min-width:0;
 padding:15px;
 border-radius:12px;
 border:1px solid #52658e;
 background:#0b1020;
-color:white;font-size:16px;
+color:white;
+font-size:16px;
 }
+
 button{
-background:#6554ed;color:white;
-border:0;padding:14px 20px;
-border-radius:12px;font-size:16px;
+background:#6554ed;
+color:white;
+border:0;
+padding:14px 20px;
+border-radius:12px;
+font-size:16px;
 cursor:pointer;
 }
+
 button:disabled{opacity:.5}
-footer{text-align:center;color:#888;padding:25px}
+
+footer{
+text-align:center;
+color:#888;
+padding:25px;
+}
+
+@media(max-width:500px){
+.container{margin:15px auto}
+#messages{height:60vh}
+button{padding:14px}
+}
 </style>
 </head>
+
 <body>
+
 <header>
 <h1>✨ DreamAI</h1>
 <p>أحلامك تصبح حقيقة</p>
 </header>
+
 <div class="container">
+
 <h2>🤖 مساعدك الذكي</h2>
+
 <div class="chat">
+
 <div id="messages">
 <div class="message bot">
 مرحباً بك في DreamAI ❤️
 أنا مساعدك الذكي، كيف يمكنني مساعدتك؟
 </div>
 </div>
+
 <div class="input-area">
-<input id="userInput" placeholder="اكتب سؤالك هنا...">
+
+<input
+id="userInput"
+placeholder="اكتب سؤالك هنا..."
+autocomplete="off"
+>
+
 <button id="sendBtn">إرسال</button>
+
 </div>
 </div>
 </div>
+
 <footer>DreamAI © 2026</footer>
+
 <script>
-const WORKER_URL = "https://orange-morning-8767.alaataleb07878.workers.dev";
+
+const WORKER_URL =
+"https://orange-morning-8767.alaataleb07878.workers.dev";
+
 const history = [];
+
 const box = document.getElementById("messages");
 const input = document.getElementById("userInput");
 const button = document.getElementById("sendBtn");
+
 function addMessage(text,type){
-const div=document.createElement("div");
-div.className="message "+type;
-div.textContent=text;
+
+const div = document.createElement("div");
+
+div.className = "message " + type;
+div.textContent = text;
+
 box.appendChild(div);
-box.scrollTop=box.scrollHeight;
+box.scrollTop = box.scrollHeight;
+
+return div;
 }
-async function sendMessage(){
-const text=input.value.trim();
-if(!text || button.disabled)return;
-addMessage(text,"user");
-history.push({role:"user",content:text});
-input.value="";
-button.disabled=true;
-button.textContent="...";
-const loading=document.createElement("div");
-loading.className="message bot";
-loading.textContent="DreamAI يفكر... 🤖";
-box.appendChild(loading);
+
+// استقبال الإجابة تدريجياً
+async function readStream(response, messageElement){
+
+const reader = response.body.getReader();
+const decoder = new TextDecoder("utf-8");
+
+let buffer = "";
+let answer = "";
+let dataLines = [];
+let finished = false;
+
+function processEvent(){
+
+if(dataLines.length === 0) return;
+
+const data = dataLines.join("\n");
+dataLines = [];
+
+if(data === "[DONE]"){
+finished = true;
+return;
+}
+
+let parsed;
+
 try{
-const response=await fetch(WORKER_URL,{
-method:"POST",
-headers:{"Content-Type":"application/json"},
-body:JSON.stringify({messages:history})
+parsed = JSON.parse(data);
+}catch{
+throw new Error("تعذر قراءة بيانات الإجابة");
+}
+
+if(parsed.error){
+throw new Error(
+parsed.error.message || "حدث خطأ أثناء توليد الإجابة"
+);
+}
+
+const content =
+parsed.choices?.[0]?.delta?.content;
+
+if(typeof content === "string" && content.length > 0){
+
+answer += content;
+
+messageElement.textContent = answer;
+
+box.scrollTop = box.scrollHeight;
+
+}
+}
+
+function processLine(line){
+
+line = line.replace(/\r$/, "");
+
+if(line === ""){
+processEvent();
+return;
+}
+
+if(line.startsWith("data:")){
+dataLines.push(line.slice(5).trimStart());
+}
+
+}
+
+while(true){
+
+const {value,done} = await reader.read();
+
+if(done) break;
+
+buffer += decoder.decode(value,{stream:true});
+
+const lines = buffer.split("\n");
+
+buffer = lines.pop();
+
+for(const line of lines){
+
+processLine(line);
+
+if(finished) break;
+
+}
+
+if(finished) break;
+
+}
+
+if(!finished){
+
+buffer += decoder.decode();
+
+if(buffer){
+processLine(buffer);
+}
+
+processEvent();
+
+}
+
+return answer;
+
+}
+
+// إرسال الرسالة
+async function sendMessage(){
+
+const text = input.value.trim();
+
+if(!text || button.disabled) return;
+
+addMessage(text,"user");
+
+history.push({
+role:"user",
+content:text
 });
-const data=await response.json();
-loading.remove();
+
+input.value = "";
+
+button.disabled = true;
+button.textContent = "...";
+
+const loading = addMessage(
+"DreamAI يفكر... 🤖",
+"bot"
+);
+
+try{
+
+const response = await fetch(WORKER_URL,{
+
+method:"POST",
+
+headers:{
+"Content-Type":"application/json"
+},
+
+body:JSON.stringify({
+messages:history
+})
+
+});
+
 if(!response.ok){
+
+const data = await response.json().catch(()=>({}));
+
 throw new Error(
 data.details?.error?.message ||
 data.error ||
-"فشل الاتصال"
+"فشل الاتصال بالخادم"
 );
+
 }
-const answer=data.choices?.[0]?.message?.content;
+
+if(!response.body){
+
+throw new Error("المتصفح لا يدعم استقبال البث");
+
+}
+
+loading.textContent = "";
+
+const answer = await readStream(
+response,
+loading
+);
+
 if(!answer){
+
 throw new Error("لم يصل رد من الذكاء الاصطناعي");
+
 }
-history.push({role:"assistant",content:answer});
-addMessage(answer,"bot");
-}catch(error){
-loading.remove();
-addMessage("عذراً: "+error.message,"bot");
-}finally{
-button.disabled=false;
-button.textContent="إرسال";
-input.focus();
-}
-}
-button.addEventListener("click",sendMessage);
-input.addEventListener("keydown",e=>{
-if(e.key==="Enter")sendMessage();
+
+history.push({
+role:"assistant",
+content:answer
 });
+
+}catch(error){
+
+if(loading.textContent.trim()){
+
+addMessage(
+"تنبيه: "+error.message,
+"bot"
+);
+
+}else{
+
+loading.remove();
+
+addMessage(
+"عذراً: "+error.message,
+"bot"
+);
+
+}
+
+}finally{
+
+button.disabled = false;
+button.textContent = "إرسال";
+
+input.focus();
+
+}
+
+}
+
+button.addEventListener("click",sendMessage);
+
+input.addEventListener("keydown",e=>{
+
+if(e.key === "Enter"){
+sendMessage();
+}
+
+});
+
 </script>
+
 </body>
 </html>
