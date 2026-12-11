@@ -133,6 +133,7 @@ autocomplete="off"
 <button id="sendBtn">إرسال</button>
 
 </div>
+
 </div>
 </div>
 
@@ -141,9 +142,22 @@ autocomplete="off"
 <script>
 
 const WORKER_URL =
-"https://orange-morning-8767.alaataleb07878.workers.dev";
+"https://wild-wave-4be6.alaataleb07878.workers.dev";
 
 const history = [];
+
+const systemPrompt = `
+أنت DreamAI، مساعد ذكي وودود ومحترف.
+
+قواعد المحادثة:
+1. أجب دائماً بنفس لغة المستخدم.
+2. إذا تحدث المستخدم بالعربية، أجب بالعربية.
+3. لا تخلط العربية والإنجليزية دون حاجة.
+4. تحدث بأسلوب طبيعي وبسيط وودود.
+5. افهم سياق المحادثة وتذكر الرسائل السابقة.
+6. قدم إجابات مفيدة وواضحة.
+7. إذا لم تعرف الإجابة، كن صريحاً.
+`;
 
 const box = document.getElementById("messages");
 const input = document.getElementById("userInput");
@@ -160,115 +174,9 @@ box.appendChild(div);
 box.scrollTop = box.scrollHeight;
 
 return div;
-}
-
-// استقبال الإجابة تدريجياً
-async function readStream(response, messageElement){
-
-const reader = response.body.getReader();
-const decoder = new TextDecoder("utf-8");
-
-let buffer = "";
-let answer = "";
-let dataLines = [];
-let finished = false;
-
-function processEvent(){
-
-if(dataLines.length === 0) return;
-
-const data = dataLines.join("\n");
-dataLines = [];
-
-if(data === "[DONE]"){
-finished = true;
-return;
-}
-
-let parsed;
-
-try{
-parsed = JSON.parse(data);
-}catch{
-throw new Error("تعذر قراءة بيانات الإجابة");
-}
-
-if(parsed.error){
-throw new Error(
-parsed.error.message || "حدث خطأ أثناء توليد الإجابة"
-);
-}
-
-const content =
-parsed.choices?.[0]?.delta?.content;
-
-if(typeof content === "string" && content.length > 0){
-
-answer += content;
-
-messageElement.textContent = answer;
-
-box.scrollTop = box.scrollHeight;
-
-}
-}
-
-function processLine(line){
-
-line = line.replace(/\r$/, "");
-
-if(line === ""){
-processEvent();
-return;
-}
-
-if(line.startsWith("data:")){
-dataLines.push(line.slice(5).trimStart());
-}
 
 }
 
-while(true){
-
-const {value,done} = await reader.read();
-
-if(done) break;
-
-buffer += decoder.decode(value,{stream:true});
-
-const lines = buffer.split("\n");
-
-buffer = lines.pop();
-
-for(const line of lines){
-
-processLine(line);
-
-if(finished) break;
-
-}
-
-if(finished) break;
-
-}
-
-if(!finished){
-
-buffer += decoder.decode();
-
-if(buffer){
-processLine(buffer);
-}
-
-processEvent();
-
-}
-
-return answer;
-
-}
-
-// إرسال الرسالة
 async function sendMessage(){
 
 const text = input.value.trim();
@@ -303,14 +211,22 @@ headers:{
 },
 
 body:JSON.stringify({
-messages:history
+
+messages:[
+{
+role:"system",
+content:systemPrompt
+},
+...history
+]
+
 })
 
 });
 
-if(!response.ok){
+const data = await response.json();
 
-const data = await response.json().catch(()=>({}));
+if(!response.ok){
 
 throw new Error(
 data.details?.error?.message ||
@@ -320,49 +236,38 @@ data.error ||
 
 }
 
-if(!response.body){
-
-throw new Error("المتصفح لا يدعم استقبال البث");
-
-}
-
-loading.textContent = "";
-
-const answer = await readStream(
-response,
-loading
-);
+const answer =
+data.choices?.[0]?.message?.content;
 
 if(!answer){
 
-throw new Error("لم يصل رد من الذكاء الاصطناعي");
+throw new Error(
+"لم يصل رد من الذكاء الاصطناعي"
+);
 
 }
 
+loading.remove();
+
+addMessage(answer,"bot");
+
 history.push({
+
 role:"assistant",
 content:answer
+
 });
 
 }catch(error){
 
-if(loading.textContent.trim()){
-
-addMessage(
-"تنبيه: "+error.message,
-"bot"
-);
-
-}else{
-
 loading.remove();
+
+history.pop();
 
 addMessage(
 "عذراً: "+error.message,
 "bot"
 );
-
-}
 
 }finally{
 
