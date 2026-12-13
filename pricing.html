@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DreamAI - الاشتراكات</title>
+
+<style>
+*{box-sizing:border-box}
+
+body{
+margin:0;
+font-family:Arial,sans-serif;
+background:#0b1020;
+color:white;
+}
+
+header{
+text-align:center;
+padding:35px 15px;
+background:#151d35;
+}
+
+header h1{
+color:#8b7cff;
+font-size:38px;
+}
+
+header p{color:#bbb}
+
+.container{
+max-width:1000px;
+margin:35px auto;
+padding:15px;
+}
+
+h2{text-align:center;font-size:27px}
+
+.subtitle{
+text-align:center;
+color:#aaa;
+margin-bottom:35px;
+}
+
+.plans{
+display:grid;
+grid-template-columns:repeat(auto-fit,minmax(240px,1fr));
+gap:20px;
+}
+
+.card{
+background:#151d35;
+border:1px solid #34466c;
+border-radius:20px;
+padding:25px;
+text-align:center;
+}
+
+.card.featured{
+border:2px solid #8b7cff;
+}
+
+.card h3{
+font-size:24px;
+color:#a99cff;
+}
+
+.price{
+font-size:38px;
+font-weight:bold;
+margin:20px;
+}
+
+.price span{
+font-size:14px;
+color:#aaa;
+}
+
+ul{
+list-style:none;
+padding:0;
+line-height:2.5;
+color:#ddd;
+}
+
+button{
+width:100%;
+padding:15px;
+border:0;
+border-radius:12px;
+background:#6554ed;
+color:white;
+font-size:17px;
+cursor:pointer;
+}
+
+.featured button{
+background:#8b7cff;
+}
+
+.note{
+text-align:center;
+color:#888;
+margin-top:30px;
+font-size:13px;
+}
+
+a{
+color:white;
+text-decoration:none;
+}
+
+footer{
+text-align:center;
+padding:30px;
+color:#888;
+}
+</style>
+</head>
+
+<body>
+
+<header>
+<h1>✨ DreamAI</h1>
+<p>أحلامك تصبح حقيقة</p>
+</header>
+
+<div class="container">
+
+<h2>اختر خطتك وابدأ رحلتك</h2>
+
+<p class="subtitle">
+قوة الذكاء الاصطناعي بين يديك
+</p>
+
+<div class="plans">
+
+<div class="card">
+<h3>Free</h3>
+<div class="price">$0</div>
+<ul>
+<li>✓ استخدام مجاني محدود</li>
+<li>✓ مساعد DreamAI</li>
+<li>✓ محادثات ذكية</li>
+<li>✓ الوصول الأساسي</li>
+</ul>
+<button onclick="location.href='index.html'">
+ابدأ مجاناً
+</button>
+</div>
+
+<div class="card featured">
+<h3>👑 Premium</h3>
+<div class="price">$5 <span>/ شهرياً</span></div>
+<ul>
+<li>✓ حدود استخدام أعلى</li>
+<li>✓ نماذج ذكاء اصطناعي متعددة</li>
+<li>✓ محادثات محفوظة</li>
+<li>✓ تجربة محسّنة</li>
+</ul>
+<button onclick="alert('الاشتراكات المدفوعة قريباً!')">
+قريباً
+</button>
+</div>
+
+<div class="card">
+<h3>⚡ Pro</h3>
+<div class="price">$12 <span>/ شهرياً</span></div>
+<ul>
+<li>✓ حدود استخدام أعلى</li>
+<li>✓ نماذج متقدمة</li>
+<li>✓ أدوات ذكاء اصطناعي</li>
+<li>✓ أولوية الاستخدام</li>
+</ul>
+<button onclick="alert('الاشتراكات المدفوعة قريباً!')">
+قريباً
+</button>
+</div>
+
+</div>
+
+<p class="note">
+الأسعار والخطط تجريبية حالياً. الدفع غير مفعّل بعد.
+</p>
+
+</div>
+
+<footer>
+DreamAI © 2026
+</footer>
+
+</body>
+</html>
