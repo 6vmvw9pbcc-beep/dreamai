@@ -18,13 +18,14 @@ color:white;
 
 header{
 text-align:center;
-padding:30px 15px;
+padding:25px 15px;
 background:#151d35;
 }
 
 header h1{
 color:#8b7cff;
 font-size:35px;
+margin:10px;
 }
 
 header p{color:#bbb}
@@ -40,6 +41,24 @@ background:#151d35;
 border:1px solid #34466c;
 border-radius:18px;
 padding:15px;
+}
+
+.toolbar{
+display:flex;
+gap:10px;
+margin-bottom:15px;
+flex-wrap:wrap;
+}
+
+select{
+flex:1;
+min-width:0;
+padding:13px;
+border-radius:12px;
+border:1px solid #52658e;
+background:#0b1020;
+color:white;
+font-size:15px;
 }
 
 #messages{
@@ -88,6 +107,16 @@ cursor:pointer;
 
 button:disabled{opacity:.5}
 
+.clear{
+background:#35415f;
+}
+
+.status{
+font-size:13px;
+color:#91d99c;
+margin-top:12px;
+}
+
 footer{
 text-align:center;
 color:#888;
@@ -115,11 +144,28 @@ button{padding:14px}
 
 <div class="chat">
 
+<div class="toolbar">
+
+<select id="provider">
+<option value="anthropic">Claude - Anthropic</option>
+<option value="openrouter">OpenRouter</option>
+</select>
+
+<select id="model">
+<option value="mistralai/mistral-nemo">
+Mistral Nemo
+</option>
+</select>
+
+</div>
+
 <div id="messages">
+
 <div class="message bot">
 مرحباً بك في DreamAI ❤️
 أنا مساعدك الذكي، كيف يمكنني مساعدتك؟
 </div>
+
 </div>
 
 <div class="input-area">
@@ -134,22 +180,33 @@ autocomplete="off"
 
 </div>
 
+<div class="status" id="status">
+● DreamAI جاهز للعمل
+</div>
+
+<button class="clear" id="clearBtn">
+مسح المحادثة
+</button>
+
 </div>
 </div>
 
-<footer>DreamAI © 2026</footer>
+<footer>
+DreamAI © 2026
+</footer>
 
 <script>
 
 const WORKER_URL =
-"https://wild-wave-4be6.alaataleb07878.workers.dev";
+"https://orange-morning-8767.alaataleb07878.workers.dev";
 
-const history = [];
+const STORAGE_KEY = "dreamai_chat_history";
 
 const systemPrompt = `
 أنت DreamAI، مساعد ذكي وودود ومحترف.
 
 قواعد المحادثة:
+
 1. أجب دائماً بنفس لغة المستخدم.
 2. إذا تحدث المستخدم بالعربية، أجب بالعربية.
 3. لا تخلط العربية والإنجليزية دون حاجة.
@@ -162,121 +219,203 @@ const systemPrompt = `
 const box = document.getElementById("messages");
 const input = document.getElementById("userInput");
 const button = document.getElementById("sendBtn");
+const provider = document.getElementById("provider");
+const model = document.getElementById("model");
+const status = document.getElementById("status");
+const clearBtn = document.getElementById("clearBtn");
+
+let history = [];
+
+try {
+  const saved = JSON.parse(
+    localStorage.getItem(STORAGE_KEY) || "[]"
+  );
+
+  if (Array.isArray(saved)) {
+    history = saved.filter(m =>
+      (m.role === "user" || m.role === "assistant") &&
+      typeof m.content === "string"
+    );
+  }
+} catch {
+  history = [];
+}
 
 function addMessage(text,type){
 
-const div = document.createElement("div");
+  const div = document.createElement("div");
 
-div.className = "message " + type;
-div.textContent = text;
+  div.className = "message " + type;
+  div.textContent = text;
 
-box.appendChild(div);
-box.scrollTop = box.scrollHeight;
+  box.appendChild(div);
+  box.scrollTop = box.scrollHeight;
 
-return div;
+  return div;
+}
+
+function saveHistory(){
+
+  localStorage.setItem(
+    STORAGE_KEY,
+    JSON.stringify(history)
+  );
 
 }
+
+function renderHistory(){
+
+  history.forEach(message => {
+
+    addMessage(
+      message.content,
+      message.role === "user" ? "user" : "bot"
+    );
+
+  });
+
+}
+
+renderHistory();
+
+provider.addEventListener("change", () => {
+
+  model.disabled = provider.value === "anthropic";
+
+  status.textContent =
+    provider.value === "anthropic"
+    ? "● Claude جاهز للاختيار"
+    : "● OpenRouter جاهز للاختيار";
+
+});
+
+model.disabled = provider.value === "anthropic";
 
 async function sendMessage(){
 
-const text = input.value.trim();
+  const text = input.value.trim();
 
-if(!text || button.disabled) return;
+  if(!text || button.disabled) return;
 
-addMessage(text,"user");
+  addMessage(text,"user");
 
-history.push({
-role:"user",
-content:text
-});
+  history.push({
+    role:"user",
+    content:text
+  });
 
-input.value = "";
+  saveHistory();
 
-button.disabled = true;
-button.textContent = "...";
+  input.value = "";
 
-const loading = addMessage(
-"DreamAI يفكر... 🤖",
-"bot"
-);
+  button.disabled = true;
+  button.textContent = "...";
 
-try{
+  status.textContent = "● DreamAI يفكر...";
 
-const response = await fetch(WORKER_URL,{
+  const loading = addMessage(
+    "DreamAI يفكر... 🤖",
+    "bot"
+  );
 
-method:"POST",
+  try{
 
-headers:{
-"Content-Type":"application/json"
-},
+    const selectedProvider = provider.value;
 
-body:JSON.stringify({
+    const response = await fetch(WORKER_URL,{
 
-messages:[
-{
-role:"system",
-content:systemPrompt
-},
-...history
-]
+      method:"POST",
 
-})
+      headers:{
+        "Content-Type":"application/json"
+      },
 
-});
+      body:JSON.stringify({
 
-const data = await response.json();
+        provider:selectedProvider,
 
-if(!response.ok){
+        model:
+          selectedProvider === "openrouter"
+          ? model.value
+          : undefined,
 
-throw new Error(
-data.details?.error?.message ||
-data.error ||
-"فشل الاتصال بالخادم"
-);
+        messages:[
+          {
+            role:"system",
+            content:systemPrompt
+          },
+          ...history
+        ]
 
-}
+      })
 
-const answer =
-data.choices?.[0]?.message?.content;
+    });
 
-if(!answer){
+    const data = await response.json();
 
-throw new Error(
-"لم يصل رد من الذكاء الاصطناعي"
-);
+    if(!response.ok){
 
-}
+      throw new Error(
+        data.details?.error?.message ||
+        data.details?.message ||
+        data.error ||
+        "فشل الاتصال بالخادم"
+      );
 
-loading.remove();
+    }
 
-addMessage(answer,"bot");
+    const answer =
+      data.choices?.[0]?.message?.content;
 
-history.push({
+    if(!answer){
 
-role:"assistant",
-content:answer
+      throw new Error(
+        "لم يصل رد من الذكاء الاصطناعي"
+      );
 
-});
+    }
 
-}catch(error){
+    loading.remove();
 
-loading.remove();
+    addMessage(answer,"bot");
 
-history.pop();
+    history.push({
+      role:"assistant",
+      content:answer
+    });
 
-addMessage(
-"عذراً: "+error.message,
-"bot"
-);
+    saveHistory();
 
-}finally{
+    status.textContent =
+      "● متصل - " +
+      (selectedProvider === "anthropic"
+        ? "Claude"
+        : "OpenRouter");
 
-button.disabled = false;
-button.textContent = "إرسال";
+  }catch(error){
 
-input.focus();
+    loading.remove();
 
-}
+    history.pop();
+
+    saveHistory();
+
+    addMessage(
+      "عذراً: " + error.message,
+      "bot"
+    );
+
+    status.textContent =
+      "● حدث خطأ في الاتصال";
+
+  }finally{
+
+    button.disabled = false;
+    button.textContent = "إرسال";
+
+    input.focus();
+
+  }
 
 }
 
@@ -284,9 +423,28 @@ button.addEventListener("click",sendMessage);
 
 input.addEventListener("keydown",e=>{
 
-if(e.key === "Enter"){
-sendMessage();
-}
+  if(e.key === "Enter"){
+    sendMessage();
+  }
+
+});
+
+clearBtn.addEventListener("click",()=>{
+
+  if(!confirm("هل تريد مسح المحادثة؟")) return;
+
+  history = [];
+
+  localStorage.removeItem(STORAGE_KEY);
+
+  box.innerHTML = `
+    <div class="message bot">
+      مرحباً بك في DreamAI ❤️
+      أنا مساعدك الذكي، كيف يمكنني مساعدتك؟
+    </div>
+  `;
+
+  status.textContent = "● DreamAI جاهز للعمل";
 
 });
 
